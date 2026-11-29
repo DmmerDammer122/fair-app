@@ -19,4 +19,5 @@ COPY --from=build /app/target/*.jar app.jar
 USER appuser
 ENV TZ=Asia/Kolkata
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Sized for small (512 MB) free-tier instances
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-jar", "app.jar"]
