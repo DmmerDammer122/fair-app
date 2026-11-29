@@ -44,6 +44,15 @@ public class FairContact {
 	protected FairContact() {
 	}
 
+	public FairContact(Fair fair, String contactName, ContactRole role, String phone, boolean whatsapp, boolean primary) {
+		this.fair = fair;
+		this.contactName = contactName;
+		this.role = role;
+		this.phone = phone;
+		this.whatsapp = whatsapp;
+		this.primary = primary;
+	}
+
 	public Long getId() { return id; }
 	public Fair getFair() { return fair; }
 	public String getContactName() { return contactName; }

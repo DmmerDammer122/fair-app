@@ -52,6 +52,18 @@ public class Venue {
 	protected Venue() {
 	}
 
+	public Venue(Area area, String name, String addressLine, String landmark, String pincode, BigDecimal latitude,
+			BigDecimal longitude, String googleMapsUrl) {
+		this.area = area;
+		this.name = name;
+		this.addressLine = addressLine;
+		this.landmark = landmark;
+		this.pincode = pincode;
+		this.latitude = latitude;
+		this.longitude = longitude;
+		this.googleMapsUrl = googleMapsUrl;
+	}
+
 	public Long getId() { return id; }
 	public Area getArea() { return area; }
 	public String getName() { return name; }

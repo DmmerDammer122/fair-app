@@ -64,7 +64,7 @@ public class Fair {
 	@Column(name = "status_note", length = 200)
 	private String statusNote;
 
-	@Column(name = "status_updated_at", nullable = false, insertable = false)
+	@Column(name = "status_updated_at", nullable = false)
 	private OffsetDateTime statusUpdatedAt;
 
 	/** Short personal message (max 30 words) from the organiser or a stall owner. */
@@ -80,10 +80,27 @@ public class Fair {
 	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)
 	private OffsetDateTime createdAt;
 
-	@Column(name = "updated_at", nullable = false, insertable = false)
+	@Column(name = "updated_at", nullable = false)
 	private OffsetDateTime updatedAt;
 
 	protected Fair() {
+	}
+
+	/** A new fair, created at the given time. */
+	public Fair(Organizer organizer, City city, Area area, FairCategory category, String title, String description,
+			LocationType locationType, Venue venue, int entryFeePaise, FairStatus status, OffsetDateTime createdAt) {
+		this.statusUpdatedAt = createdAt;
+		this.updatedAt = createdAt;
+		this.organizer = organizer;
+		this.city = city;
+		this.area = area;
+		this.category = category;
+		this.title = title;
+		this.description = description;
+		this.locationType = locationType;
+		this.venue = venue;
+		this.entryFeePaise = entryFeePaise;
+		this.status = status;
 	}
 
 	/** Manual status change (by id, from the admin API). */

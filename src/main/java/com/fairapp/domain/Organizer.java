@@ -23,13 +23,13 @@ public class Organizer {
 	@Column(name = "org_name", length = 150)
 	private String orgName;
 
-	@Column(nullable = false, unique = true)
-	private String email;
+	@Column(unique = true)
+	private String email; // optional
 
 	@Column(nullable = false, length = 13)
 	private String phone;
 
-	@Column(name = "password_hash", nullable = false)
+	@Column(name = "password_hash")
 	private String passwordHash;
 
 	@Column(length = 100)
@@ -39,6 +39,15 @@ public class Organizer {
 	private OffsetDateTime createdAt;
 
 	protected Organizer() {
+	}
+
+	/** An organiser added by an admin; no login yet. */
+	public Organizer(String name, String orgName, String email, String phone, String instagram) {
+		this.name = name;
+		this.orgName = orgName;
+		this.email = email;
+		this.phone = phone;
+		this.instagram = instagram;
 	}
 
 	public Long getId() { return id; }

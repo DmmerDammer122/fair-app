@@ -1,9 +1,13 @@
 package com.fairapp.admin;
 
+import java.net.URI;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,11 +30,20 @@ import jakarta.validation.Valid;
 public class AdminFairController {
 
 	private final AdminFairService admin;
+	private final NewFairService newFairs;
 	private final FairListingService listing;
 
-	public AdminFairController(AdminFairService admin, FairListingService listing) {
+	public AdminFairController(AdminFairService admin, NewFairService newFairs, FairListingService listing) {
 		this.admin = admin;
+		this.newFairs = newFairs;
 		this.listing = listing;
+	}
+
+	/** Create a complete new fair. Returns 201 with the new fair's details; its id is in "id" and the Location header. */
+	@PostMapping
+	public ResponseEntity<FairDetails> create(@Valid @RequestBody NewFairRequest body) {
+		long id = newFairs.create(body);
+		return ResponseEntity.created(URI.create("/api/admin/fairs/" + id)).body(listing.fairDetailsForAdmin(id));
 	}
 
 	/** Current state of a fair, including drafts. */

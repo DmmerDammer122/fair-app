@@ -41,6 +41,12 @@ public class AdminFairService {
 
 	/** Sets the short message from the organiser or a stall owner (spaces tidied, max 30 words). */
 	public void setOwnerNote(Long fairId, String note, String author) {
+		String text = tidyOwnerNote(note);
+		require(fairId).changeOwnerNote(text, author.trim(), OffsetDateTime.now(clock));
+	}
+
+	/** Tidies spaces and enforces the 30-word limit; returns the note to store. */
+	static String tidyOwnerNote(String note) {
 		String text = note == null ? "" : note.trim().replaceAll("\\s+", " ");
 		if (text.isEmpty()) {
 			throw new BadRequestException("Note must not be empty");
@@ -50,7 +56,7 @@ public class AdminFairService {
 			throw new BadRequestException(
 					"Note is " + words + " words; the limit is " + OWNER_NOTE_MAX_WORDS + " words");
 		}
-		require(fairId).changeOwnerNote(text, author.trim(), OffsetDateTime.now(clock));
+		return text;
 	}
 
 	public void clearOwnerNote(Long fairId) {
@@ -61,12 +67,7 @@ public class AdminFairService {
 	public void replaceDates(Long fairId, List<DateInput> newDates) {
 		Fair fair = require(fairId);
 
-		Set<String> seen = new HashSet<>();
-		for (DateInput d : newDates) {
-			if (!seen.add(d.eventDate() + " " + d.startTime())) {
-				throw new BadRequestException("Duplicate date and start time: " + d.eventDate() + " " + d.startTime());
-			}
-		}
+		requireUniqueDates(newDates);
 
 		dates.deleteAllForFair(fairId);
 		dates.saveAll(newDates.stream()
@@ -74,6 +75,16 @@ public class AdminFairService {
 				.toList());
 		fair.touch(OffsetDateTime.now(clock));
 		fairs.save(fair);
+	}
+
+	/** Rejects the same date + start time given twice. */
+	static void requireUniqueDates(List<DateInput> newDates) {
+		Set<String> seen = new HashSet<>();
+		for (DateInput d : newDates) {
+			if (!seen.add(d.eventDate() + " " + d.startTime())) {
+				throw new BadRequestException("Duplicate date and start time: " + d.eventDate() + " " + d.startTime());
+			}
+		}
 	}
 
 	private Fair require(Long fairId) {

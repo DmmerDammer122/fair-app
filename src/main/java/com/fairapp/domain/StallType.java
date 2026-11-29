@@ -43,6 +43,17 @@ public class StallType {
 	protected StallType() {
 	}
 
+	public StallType(Fair fair, String name, String size, int pricePaise, int totalStalls, int stallsAvailable,
+			String includes) {
+		this.fair = fair;
+		this.name = name;
+		this.size = size;
+		this.pricePaise = pricePaise;
+		this.totalStalls = totalStalls;
+		this.stallsAvailable = stallsAvailable;
+		this.includes = includes;
+	}
+
 	public Long getId() { return id; }
 	public Fair getFair() { return fair; }
 	public String getName() { return name; }

@@ -23,6 +23,78 @@ Ended fairs drop off the listings automatically, but their pages still work and 
 curl -s http://localhost:8080/api/admin/fairs/1002 -H "X-Admin-Key: dev-admin-key"
 ```
 
+### Create a new fair
+Everything in one request. If any part is invalid, **nothing** is saved and `detail` says what to fix.
+Put the JSON in a file (easier to edit) and send it:
+```bash
+curl -s -X POST http://localhost:8080/api/admin/fairs \
+  -H "Content-Type: application/json" -H "X-Admin-Key: dev-admin-key" \
+  --data @new-fair.json
+```
+`new-fair.json`, an exact-venue fair:
+```json
+{
+  "city": "bengaluru",
+  "area": "koramangala",
+  "category": "art-design",
+  "title": "Koramangala Makers Weekend",
+  "description": "Local illustrators, potters and print makers.",
+  "locationType": "EXACT_VENUE",
+  "venue": {
+    "name": "Courtyard Koramangala",
+    "addressLine": "80 Feet Road, 4th Block",
+    "landmark": "Opposite the park",
+    "pincode": "560034",
+    "latitude": 12.934500,
+    "longitude": 77.626600,
+    "googleMapsUrl": "https://maps.app.goo.gl/..."
+  },
+  "entryFeePaise": 0,
+  "organizer": { "name": "Ananya Rao", "orgName": "Makers Collective", "email": "ananya@example.com",
+                 "phone": "98450 12345", "instagram": "@makerscollective" },
+  "dates": [ { "eventDate": "2026-12-12", "startTime": "11:00", "durationMinutes": 420 },
+             { "eventDate": "2026-12-13", "startTime": "11:00", "durationMinutes": 420 } ],
+  "contacts": [ { "name": "Ananya", "phone": "98450 12345" },
+                { "name": "Ravi", "role": "SETUP_COORDINATOR", "phone": "97400 11111", "whatsapp": false } ],
+  "stalls": [ { "name": "Standard", "size": "6x6 ft", "pricePaise": 120000, "totalStalls": 25,
+                "stallsAvailable": 25, "includes": "1 table, 2 chairs" } ],
+  "images": [ { "type": "COVER", "url": "https://example.com/cover.jpg" } ],
+  "ownerNote": { "note": "First makers weekend of the season, come say hi!", "author": "Ananya, organiser" }
+}
+```
+Returns **201** with the fair's details; the new id is in `"id"` (and the `Location` header). The page is then at `/fairs/<id>`.
+
+**An area-only fair:** set `"locationType": "AREA_ONLY"` and leave out `venue`. Visitors see only the area and call the organiser for the exact place.
+
+| Field | Required | Notes |
+|---|---|---|
+| `city`, `area`, `category` | yes | Slugs, see the lists below. The area must be in that city |
+| `title` | yes | Up to 200 characters |
+| `description` | no | Up to 2000 characters |
+| `locationType` | yes | `EXACT_VENUE` (needs `venue`) or `AREA_ONLY` (no `venue`) |
+| `venue.latitude` / `longitude` | for exact venue | In Google Maps, right-click the spot and click the numbers to copy them |
+| `entryFeePaise` | no | Default 0 (free). ₹50 = `5000` |
+| `status` | no | Default `PUBLISHED` (visible straight away). Use `DRAFT` to prepare it hidden |
+| `organizer` | yes | `name` and `phone` required. Same `email` as an existing organiser reuses that organiser |
+| `dates` | yes | 1–31 dates, local India time, `durationMinutes` 30–1440 |
+| `contacts` | yes | 1–5. `role` defaults to `ORGANIZER`, `whatsapp` to `true`. The first is primary unless one has `"primary": true` |
+| `stalls` | no | Up to 10 kinds. Prices in paise (₹1,200 = `120000`). `stallsAvailable` ≤ `totalStalls` |
+| `images` | no | Up to 12 `https://` links; types `COVER` (max 1, shown on the card), `GALLERY`, `VENUE` |
+| `ownerNote` | no | Max 30 words, with `author` |
+
+**Phone numbers** can be written as `98450 12345`, `+91 98450 12345` or `098450-12345`; they are stored as `+919845012345`.
+
+**Categories:** `flea-market`, `food-festival`, `handicraft`, `farmers-market`, `festive-mela`, `thrift`, `night-market`, `plant-market`, `art-design`, `book-fair`, `kids-family`, `wellness`
+
+**Areas:**
+- `bengaluru`: `indiranagar`, `koramangala`, `jayanagar`, `hsr-layout`, `whitefield`, `jp-nagar`, `malleshwaram`, `hebbal`
+- `delhi`: `connaught-place`, `hauz-khas`, `lajpat-nagar`, `saket`, `chandni-chowk`, `karol-bagh`, `dwarka`, `vasant-kunj`
+- `jaipur`: `old-city`, `c-scheme`, `malviya-nagar`, `vaishali-nagar`, `raja-park`, `mansarovar`, `jawahar-nagar`, `amer`
+
+(Also available from `GET /api/fair-categories` and `GET /api/cities/{city}/areas`.)
+
+**On the live site:** replace `http://localhost:8080` with your Render address, and `dev-admin-key` with your real `ADMIN_API_KEY`.
+
 ### Change status by fair id
 ```bash
 # Postpone, with a note shown to visitors
@@ -94,7 +166,8 @@ Invoke-RestMethod -Method Patch -Uri http://localhost:8080/api/admin/fairs/1002/
 | Code | Meaning |
 |---|---|
 | 200 | Updated; body is the fair's details |
-| 400 | Invalid input (unknown status, duration outside 30–1440, duplicate date + start time, note over 30 words, missing fields). The `detail` field says what was wrong |
+| 201 | Fair created; body is its details |
+| 400 | Invalid input (missing or invalid fields, unknown city/area/category, invalid phone, duration outside 30–1440, duplicate date + start time, note over 30 words). The `detail` field says what was wrong, listing every invalid field |
 | 401 | Missing or wrong `X-Admin-Key` |
 | 403 | Admin API disabled (no `ADMIN_API_KEY` configured) |
 | 404 | No fair with that id |

@@ -40,6 +40,14 @@ public class FairImage {
 	protected FairImage() {
 	}
 
+	public FairImage(Fair fair, ImageType imageType, String url, String thumbnailUrl, short sortOrder) {
+		this.fair = fair;
+		this.imageType = imageType;
+		this.url = url;
+		this.thumbnailUrl = thumbnailUrl;
+		this.sortOrder = sortOrder;
+	}
+
 	public Long getId() { return id; }
 	public Fair getFair() { return fair; }
 	public ImageType getImageType() { return imageType; }
