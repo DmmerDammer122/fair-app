@@ -34,3 +34,6 @@ build/
 
 ### Logs ###
 *.log
+
+### Database backups (contain personal data) ###
+backups/

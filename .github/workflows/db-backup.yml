@@ -1,0 +1,46 @@
+# Nightly encrypted backup of the live database (Supabase).
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   DATABASE_URL       Supabase "Session pooler" URL with the password, e.g.
+#                      postgresql://postgres.<project-id>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+#   BACKUP_PASSPHRASE  long secret used to encrypt the backups; you need it to restore, so keep it safe
+# Backups are kept for 90 days under Actions > this workflow > a run > Artifacts. See BACKUP-RESTORE.md.
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 20:30 UTC = 02:00 India time
+  workflow_dispatch: # "Run workflow" button for a backup right now
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets are set
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the DATABASE_URL and BACKUP_PASSPHRASE repository secrets (see BACKUP-RESTORE.md)"
+            exit 1
+          fi
+
+      - name: Back up and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: scripts/backup-db.sh "$DATABASE_URL" backups
+
+      - name: Keep the backup for 90 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_number }}
+          path: backups/*.dump.enc
+          retention-days: 90
+          if-no-files-found: error
