@@ -37,3 +37,6 @@ build/
 
 ### Database backups (contain personal data) ###
 backups/
+
+### Local secrets (database password etc.) ###
+.env
