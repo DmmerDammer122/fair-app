@@ -22,6 +22,8 @@ import com.fairapp.admin.NewFairRequest.OrganizerInput;
 import com.fairapp.admin.NewFairRequest.StallInput;
 import com.fairapp.admin.NewFairRequest.VenueInput;
 import com.fairapp.domain.ContactRole;
+import com.fairapp.domain.FairSetting;
+import com.fairapp.domain.VenueType;
 import com.fairapp.domain.FairPhase;
 import com.fairapp.domain.FairStatus;
 import com.fairapp.domain.ImageType;
@@ -60,13 +62,15 @@ class NewFairServiceTest {
 						new ContactInput("Ravi", ContactRole.SETUP_COORDINATOR, "+91 97400-11111", false, null)),
 				List.of(new StallInput("Standard", "6x6 ft", 150000, 20, 8, "Table, 2 chairs")),
 				List.of(new ImageInput(ImageType.COVER, "https://example.com/cover.jpg", null)),
-				new OwnerNoteUpdate("Bring   your own bags!", "Ananya, organiser")));
+				new OwnerNoteUpdate("Bring   your own bags!", "Ananya, organiser"), VenueType.OPEN_GROUND, FairSetting.OUTDOOR));
 
 		FairDetails fair = reload(id);
 		assertThat(fair.title()).isEqualTo("Test Sunday Flea");
 		assertThat(fair.status()).isEqualTo(FairStatus.PUBLISHED);
 		assertThat(fair.phase()).isEqualTo(FairPhase.UPCOMING);
 		assertThat(fair.entryFeePaise()).isEqualTo(5000);
+		assertThat(fair.venueType()).isEqualTo(VenueType.OPEN_GROUND);
+		assertThat(fair.setting()).isEqualTo(FairSetting.OUTDOOR);
 		assertThat(fair.venue().pincode()).isEqualTo("560038");
 		assertThat(fair.dates()).singleElement().satisfies(d -> assertThat(d.endsAt())
 				.isEqualTo(inFiveDays.atTime(17, 0)));
@@ -154,7 +158,7 @@ class NewFairServiceTest {
 			String email) {
 		return new NewFairRequest(city, area, "handicraft", "Test Craft Mela", null, type, venue, null, status,
 				organizer(email), List.of(new DateInput(inFiveDays, LocalTime.of(16, 0), 300)),
-				List.of(new ContactInput("Meera", null, "9829012345", null, null)), null, null, null);
+				List.of(new ContactInput("Meera", null, "9829012345", null, null)), null, null, null, null, null);
 	}
 
 	private NewFairRequest with(List<ContactInput> contacts, List<StallInput> stalls, List<ImageInput> images,
@@ -162,7 +166,7 @@ class NewFairServiceTest {
 		NewFairRequest base = minimal("bengaluru", "indiranagar", LocationType.AREA_ONLY, null, null, null);
 		return new NewFairRequest(base.city(), base.area(), base.category(), base.title(), null, base.locationType(), null,
 				null, null, base.organizer(), dates == null ? base.dates() : dates,
-				contacts == null ? base.contacts() : contacts, stalls, images, null);
+				contacts == null ? base.contacts() : contacts, stalls, images, null, null, null);
 	}
 
 	private static OrganizerInput organizer(String email) {

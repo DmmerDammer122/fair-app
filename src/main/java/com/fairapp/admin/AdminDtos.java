@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+import com.fairapp.domain.FairSetting;
+import com.fairapp.domain.VenueType;
 import com.fairapp.domain.FairStatus;
 
 import jakarta.validation.Valid;
@@ -33,6 +35,10 @@ public final class AdminDtos {
 	 * {"note":"Bring your own bags, and try the filter coffee at stall 12!","author":"Ananya, organiser"}
 	 */
 	public record OwnerNoteUpdate(@NotBlank @Size(max = 250) String note, @NotBlank @Size(max = 80) String author) {
+	}
+
+	/** Kind of place and indoor/outdoor; send null (or leave out) to clear either one. */
+	public record PlaceUpdate(VenueType venueType, FairSetting setting) {
 	}
 
 	/** One date: start time is local India time; duration is approximate, 30 minutes to 24 hours. */

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fairapp.admin.AdminDtos.DatesUpdate;
 import com.fairapp.admin.AdminDtos.OwnerNoteUpdate;
+import com.fairapp.admin.AdminDtos.PlaceUpdate;
 import com.fairapp.admin.AdminDtos.StatusUpdate;
 import com.fairapp.listing.FairListingService;
 import com.fairapp.listing.ListingDtos.FairDetails;
@@ -70,6 +71,13 @@ public class AdminFairController {
 	@DeleteMapping("/{id}/owner-note")
 	public FairDetails clearOwnerNote(@PathVariable Long id) {
 		admin.clearOwnerNote(id);
+		return listing.fairDetailsForAdmin(id);
+	}
+
+	/** Set the kind of place (MALL, APARTMENT, ...) and INDOOR / OUTDOOR / BOTH. */
+	@PutMapping("/{id}/place")
+	public FairDetails setPlace(@PathVariable Long id, @RequestBody PlaceUpdate body) {
+		admin.setPlace(id, body.venueType(), body.setting());
 		return listing.fairDetailsForAdmin(id);
 	}
 

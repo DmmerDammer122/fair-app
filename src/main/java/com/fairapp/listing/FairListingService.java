@@ -3,6 +3,8 @@ package com.fairapp.listing;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,7 +14,10 @@ import com.fairapp.domain.City;
 import com.fairapp.domain.Fair;
 import com.fairapp.domain.FairCategory;
 import com.fairapp.domain.FairContact;
+import com.fairapp.admin.BadRequestException;
 import com.fairapp.domain.FairPhase;
+import com.fairapp.domain.FairSetting;
+import com.fairapp.domain.VenueType;
 import com.fairapp.domain.FairStatus;
 import com.fairapp.domain.ImageType;
 import com.fairapp.domain.LocationType;
@@ -33,6 +38,7 @@ import com.fairapp.listing.ListingDtos.StallDto;
 import com.fairapp.listing.ListingDtos.ThemeDto;
 import com.fairapp.listing.ListingDtos.VenueDto;
 import com.fairapp.repository.AreaRepository;
+import com.fairapp.repository.CityFairCount;
 import com.fairapp.repository.CityRepository;
 import com.fairapp.repository.FairCategoryRepository;
 import com.fairapp.repository.FairContactRepository;
@@ -70,8 +76,13 @@ public class FairListingService {
 		this.images = images;
 	}
 
+	/** All live cities, each with how many fairs it has coming up (0 if none). */
 	public List<CityDto> activeCities() {
-		return cities.findByActiveTrueOrderByName().stream().map(FairListingService::toDto).toList();
+		Map<String, Long> counts = fairs.countUpcomingByCity().stream()
+				.collect(Collectors.toMap(CityFairCount::getCitySlug, CityFairCount::getFairCount));
+		return cities.findByActiveTrueOrderByName().stream()
+				.map(c -> toDto(c, counts.getOrDefault(c.getSlug(), 0L)))
+				.toList();
 	}
 
 	public List<AreaDto> areasOf(String citySlug) {
@@ -88,20 +99,55 @@ public class FairListingService {
 	 * Ended fairs drop out automatically. Category and area filters are optional (null = all).
 	 */
 	public List<FairCard> upcomingFairs(String citySlug, String categorySlug, String areaSlug) {
+		return upcomingFairs(citySlug, categorySlug, areaSlug, null);
+	}
+
+	/** Same as above, also keeping only fairs with a date in the given window (null = any date). */
+	public List<FairCard> upcomingFairs(String citySlug, String categorySlug, String areaSlug, DateWindow when) {
+		return upcomingFairs(citySlug, categorySlug, areaSlug, when, null);
+	}
+
+	/**
+	 * Same as above, also filtering by setting: INDOOR or OUTDOOR (fairs set to BOTH match either; null = all).
+	 */
+	public List<FairCard> upcomingFairs(String citySlug, String categorySlug, String areaSlug, DateWindow when,
+			FairSetting setting) {
+		if (setting == FairSetting.BOTH) {
+			throw new BadRequestException("Filter by 'indoor' or 'outdoor'; fairs held in both match either");
+		}
 		requireCity(citySlug);
-		return cards(citySlug, blankToNull(categorySlug), blankToNull(areaSlug));
+		return cards(citySlug, blankToNull(categorySlug), blankToNull(areaSlug), when, setting);
+	}
+
+	/** "indoor" / "outdoor" from the query string; null or blank = no filter. */
+	public static FairSetting settingFilter(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		return switch (value.trim().toLowerCase()) {
+			case "indoor" -> FairSetting.INDOOR;
+			case "outdoor" -> FairSetting.OUTDOOR;
+			default -> throw new BadRequestException("Unknown 'setting' value '" + value + "'; use indoor or outdoor");
+		};
 	}
 
 	/** Home page: what's on right now and what's coming next, across all cities. */
 	public HomeFeed homeFeed(int limit) {
-		List<FairCard> all = cards(null, null, null);
+		List<FairCard> all = cards(null, null, null, null, null);
 		return new HomeFeed(
 				all.stream().filter(c -> c.phase() == FairPhase.HAPPENING_NOW).limit(limit).toList(),
 				all.stream().filter(c -> c.phase() == FairPhase.UPCOMING).limit(limit).toList());
 	}
 
-	private List<FairCard> cards(String citySlug, String categorySlug, String areaSlug) {
-		return fairs.findLiveAndUpcomingCards(citySlug, categorySlug, areaSlug).stream()
+	/** Used as "no date filter": wider than any fair date. */
+	private static final DateWindow.Range ANY_DATE = new DateWindow.Range(
+			LocalDateTime.of(2000, 1, 1, 0, 0), LocalDateTime.of(9999, 1, 1, 0, 0));
+
+	private List<FairCard> cards(String citySlug, String categorySlug, String areaSlug, DateWindow when,
+			FairSetting setting) {
+		DateWindow.Range range = when == null ? ANY_DATE : when.rangeFrom(LocalDateTime.now(clock));
+		return fairs.findLiveAndUpcomingCards(citySlug, categorySlug, areaSlug,
+				setting == null ? null : setting.name(), range.from(), range.to()).stream()
 				.map(row -> new FairCard(
 						row.getId(),
 						row.getTitle(),
@@ -110,6 +156,8 @@ public class FairListingService {
 						new AreaDto(row.getAreaSlug(), row.getAreaName()),
 						LocationType.valueOf(row.getLocationType()),
 						row.getEntryFeePaise(),
+						row.getVenueType() == null ? null : VenueType.valueOf(row.getVenueType()),
+						row.getSetting() == null ? null : FairSetting.valueOf(row.getSetting()),
 						FairPhase.valueOf(row.getPhase()),
 						row.getStatusNote(),
 						row.getNextStartsAt(),
@@ -157,6 +205,8 @@ public class FairListingService {
 				fair.getLocationType(),
 				venue,
 				fair.getEntryFeePaise(),
+				fair.getVenueType(),
+				fair.getSetting(),
 				fair.getStatus(),
 				phase,
 				fair.getStatusNote(),
@@ -190,12 +240,16 @@ public class FairListingService {
 	}
 
 	private static CityDto toDto(City c) {
+		return toDto(c, null);
+	}
+
+	private static CityDto toDto(City c, Long upcomingFairCount) {
 		HeroImageDto hero = c.getHeroImageUrl() == null ? null
 				: new HeroImageDto(c.getHeroImageUrl(), c.getHeroImageAlt(), c.getHeroImageCredit(),
 						c.getHeroImageSource());
 		ThemeDto theme = c.getThemeAccent() == null ? null
 				: new ThemeDto(c.getThemeBackground(), c.getThemeAccent(), c.getThemeAccentSoft());
-		return new CityDto(c.getSlug(), c.getName(), c.getState(), c.getNickname(), hero, theme);
+		return new CityDto(c.getSlug(), c.getName(), c.getState(), c.getNickname(), hero, theme, upcomingFairCount);
 	}
 
 	/** One city, for the city page header. */

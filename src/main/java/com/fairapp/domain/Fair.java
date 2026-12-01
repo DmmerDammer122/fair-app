@@ -56,6 +56,16 @@ public class Fair {
 	@Column(name = "entry_fee_paise", nullable = false)
 	private int entryFeePaise;
 
+	/** Kind of place (mall, apartment, ...); null when not set. */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "venue_type", length = 20)
+	private VenueType venueType;
+
+	/** Indoor / outdoor / both; null when not set. */
+	@Enumerated(EnumType.STRING)
+	@Column(length = 10)
+	private FairSetting setting;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 12)
 	private FairStatus status;
@@ -124,6 +134,15 @@ public class Fair {
 		this.updatedAt = at;
 	}
 
+	/** Sets (or clears, with null) the kind of place and indoor/outdoor setting. */
+	public void changePlace(VenueType venueType, FairSetting setting, OffsetDateTime at) {
+		this.venueType = venueType;
+		this.setting = setting;
+		this.updatedAt = at;
+	}
+
+	public VenueType getVenueType() { return venueType; }
+	public FairSetting getSetting() { return setting; }
 	public String getOwnerNote() { return ownerNote; }
 	public String getOwnerNoteAuthor() { return ownerNoteAuthor; }
 	public OffsetDateTime getOwnerNoteUpdatedAt() { return ownerNoteUpdatedAt; }

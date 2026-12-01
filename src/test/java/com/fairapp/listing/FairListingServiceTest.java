@@ -21,6 +21,8 @@ import com.fairapp.admin.AdminFairService;
 import com.fairapp.admin.BadRequestException;
 import com.fairapp.config.TimeConfig;
 import com.fairapp.domain.FairPhase;
+import com.fairapp.domain.FairSetting;
+import com.fairapp.domain.VenueType;
 import com.fairapp.domain.FairStatus;
 import com.fairapp.domain.ImageType;
 import com.fairapp.domain.LocationType;
@@ -123,6 +125,63 @@ class FairListingServiceTest {
 				.extracting(FairCard::id).containsExactly(exactVenueFair);
 		assertThat(ourCards(service.upcomingFairs("bengaluru", " ", "")))
 				.hasSize(2); // blank filters behave like no filter
+	}
+
+	@Test
+	void venueTypeAndSettingAreShownAndSettingCanBeFiltered() {
+		admin.setPlace(exactVenueFair, VenueType.MALL, FairSetting.INDOOR);
+		admin.setPlace(areaOnlyFair, VenueType.APARTMENT, FairSetting.BOTH);
+		entityManager.flush();
+
+		FairCard mall = ourCards(service.upcomingFairs("bengaluru", null, null)).stream()
+				.filter(c -> c.id() == exactVenueFair).findFirst().orElseThrow();
+		assertThat(mall.venueType()).isEqualTo(VenueType.MALL);
+		assertThat(mall.setting()).isEqualTo(FairSetting.INDOOR);
+		assertThat(service.fairDetails(areaOnlyFair).venueType()).isEqualTo(VenueType.APARTMENT);
+
+		// "BOTH" matches either filter; INDOOR only matches indoor.
+		assertThat(ourCards(service.upcomingFairs("bengaluru", null, null, null, FairSetting.INDOOR)))
+				.extracting(FairCard::id).containsExactly(areaOnlyFair, exactVenueFair);
+		assertThat(ourCards(service.upcomingFairs("bengaluru", null, null, null, FairSetting.OUTDOOR)))
+				.extracting(FairCard::id).containsExactly(areaOnlyFair);
+
+		admin.setPlace(areaOnlyFair, null, null); // cleared: no tag, matches neither filter
+		entityManager.flush();
+		assertThat(service.fairDetails(areaOnlyFair).setting()).isNull();
+		assertThat(ourCards(service.upcomingFairs("bengaluru", null, null, null, FairSetting.OUTDOOR))).isEmpty();
+
+		assertThat(FairListingService.settingFilter("Outdoor")).isEqualTo(FairSetting.OUTDOOR);
+		assertThatThrownBy(() -> FairListingService.settingFilter("roof")).isInstanceOf(BadRequestException.class);
+	}
+
+	@Test
+	void listingFiltersByDateWindow() {
+		// Sample fairs are 2 and 5 days away: both in the next 7 days, neither today.
+		assertThat(ourCards(service.upcomingFairs("bengaluru", null, null, DateWindow.WEEK)))
+				.extracting(FairCard::id).containsExactly(areaOnlyFair, exactVenueFair);
+		assertThat(ourCards(service.upcomingFairs("bengaluru", null, null, DateWindow.TODAY))).isEmpty();
+
+		LocalDateTime soon = LocalDateTime.now(TimeConfig.FAIR_ZONE).plusMinutes(5).withSecond(0).withNano(0);
+		if (soon.toLocalDate().equals(LocalDate.now(TimeConfig.FAIR_ZONE))) { // skip in the last minutes of the day
+			long todayFair = fair(organizerId(), "night-market", "indiranagar", "AREA_ONLY", null, "PUBLISHED");
+			jdbc.update("INSERT INTO fair_dates (fair_id, event_date, start_time, duration_minutes) VALUES (?, ?, ?, 60)",
+					todayFair, soon.toLocalDate(), soon.toLocalTime());
+			assertThat(service.upcomingFairs("bengaluru", null, null, DateWindow.TODAY))
+					.extracting(FairCard::id).contains(todayFair).doesNotContain(areaOnlyFair, exactVenueFair);
+		}
+	}
+
+	@Test
+	void cityListCountsPublishedUpcomingFairs() {
+		long listedAsOpen = service.upcomingFairs("bengaluru", null, null).stream()
+				.filter(c -> c.phase() == FairPhase.UPCOMING || c.phase() == FairPhase.HAPPENING_NOW)
+				.count();
+		var bengaluru = service.activeCities().stream().filter(c -> c.slug().equals("bengaluru")).findFirst().orElseThrow();
+
+		// Counts the 2 published sample fairs, but not the draft or the one already over.
+		assertThat(bengaluru.upcomingFairCount()).isEqualTo(listedAsOpen).isGreaterThanOrEqualTo(2);
+		assertThat(service.activeCities()).allSatisfy(c -> assertThat(c.upcomingFairCount()).isNotNull());
+		assertThat(service.city("bengaluru").upcomingFairCount()).isNull(); // only filled in the list
 	}
 
 	@Test

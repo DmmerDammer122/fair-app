@@ -25,6 +25,12 @@ public interface FairCardRow {
 
 	Integer getEntryFeePaise();
 
+	/** VenueType name, or null when not set. */
+	String getVenueType();
+
+	/** FairSetting name, or null when not set. */
+	String getSetting();
+
 	/** UPCOMING, HAPPENING_NOW, POSTPONED, CANCELLED or CLOSED (ended fairs are not listed). */
 	String getPhase();
 

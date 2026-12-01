@@ -9,6 +9,8 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fairapp.domain.FairSetting;
+import com.fairapp.domain.VenueType;
 import com.fairapp.admin.AdminDtos.DateInput;
 import com.fairapp.domain.Fair;
 import com.fairapp.domain.FairDateSlot;
@@ -57,6 +59,11 @@ public class AdminFairService {
 					"Note is " + words + " words; the limit is " + OWNER_NOTE_MAX_WORDS + " words");
 		}
 		return text;
+	}
+
+	/** Sets the kind of place and indoor/outdoor (null clears). */
+	public void setPlace(Long fairId, VenueType venueType, FairSetting setting) {
+		require(fairId).changePlace(venueType, setting, OffsetDateTime.now(clock));
 	}
 
 	public void clearOwnerNote(Long fairId) {

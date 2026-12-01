@@ -102,6 +102,7 @@ public class NewFairService {
 
 		Fair fair = fairs.save(new Fair(organizer, city, area, category, req.title().trim(), blankToNull(req.description()),
 				req.locationType(), venue, req.entryFeePaise() == null ? 0 : req.entryFeePaise(), status, OffsetDateTime.now(clock)));
+		fair.changePlace(req.venueType(), req.setting(), fair.getUpdatedAt());
 
 		dates.saveAll(req.dates().stream()
 				.map(d -> new FairDateSlot(fair, d.eventDate(), d.startTime(), d.durationMinutes().shortValue()))

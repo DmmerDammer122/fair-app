@@ -6,7 +6,9 @@ import java.util.List;
 import com.fairapp.admin.AdminDtos.DateInput;
 import com.fairapp.admin.AdminDtos.OwnerNoteUpdate;
 import com.fairapp.domain.ContactRole;
+import com.fairapp.domain.FairSetting;
 import com.fairapp.domain.FairStatus;
+import com.fairapp.domain.VenueType;
 import com.fairapp.domain.ImageType;
 import com.fairapp.domain.LocationType;
 
@@ -41,7 +43,9 @@ public record NewFairRequest(
 		@NotEmpty @Size(max = 5) List<@Valid ContactInput> contacts,
 		@Size(max = 10) List<@Valid StallInput> stalls,
 		@Size(max = 12) List<@Valid ImageInput> images,
-		@Valid OwnerNoteUpdate ownerNote) {
+		@Valid OwnerNoteUpdate ownerNote,
+		VenueType venueType, // optional: MALL, TECH_PARK, APARTMENT, BANQUET_HALL, OPEN_GROUND, ...
+		FairSetting setting) { // optional: INDOOR, OUTDOOR or BOTH
 
 	/** The person or group running the fair. If the email matches an existing organiser, that one is reused. */
 	public record OrganizerInput(

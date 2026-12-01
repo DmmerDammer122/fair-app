@@ -46,12 +46,19 @@ public class FairListingController {
 		return service.fairCategories();
 	}
 
-	/** e.g. GET /api/cities/bengaluru/fairs?category=flea-market&area=indiranagar */
+	/**
+	 * e.g. GET /api/cities/bengaluru/fairs?category=flea-market&area=indiranagar&when=weekend&setting=outdoor
+	 * when: today, weekend, week (next 7 days) or month (rest of this month); omit for all upcoming fairs.
+	 * setting: indoor or outdoor (fairs held in both match either); omit for all.
+	 */
 	@GetMapping("/cities/{citySlug}/fairs")
 	public List<FairCard> fairs(@PathVariable String citySlug,
 			@RequestParam(required = false) String category,
-			@RequestParam(required = false) String area) {
-		return service.upcomingFairs(citySlug, category, area);
+			@RequestParam(required = false) String area,
+			@RequestParam(required = false) String when,
+			@RequestParam(required = false) String setting) {
+		return service.upcomingFairs(citySlug, category, area, DateWindow.fromSlug(when),
+				FairListingService.settingFilter(setting));
 	}
 
 	/** Home page feed across all cities: fairs happening right now, and the next upcoming ones. */

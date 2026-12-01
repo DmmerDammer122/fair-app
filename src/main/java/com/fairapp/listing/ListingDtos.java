@@ -9,6 +9,8 @@ import java.util.List;
 
 import com.fairapp.domain.ContactRole;
 import com.fairapp.domain.FairPhase;
+import com.fairapp.domain.FairSetting;
+import com.fairapp.domain.VenueType;
 import com.fairapp.domain.FairStatus;
 import com.fairapp.domain.ImageType;
 import com.fairapp.domain.LocationType;
@@ -25,9 +27,10 @@ public final class ListingDtos {
 	/**
 	 * nickname e.g. "The Pink City"; heroImage is a landmark photo; theme colours the city's pages.
 	 * nickname, heroImage and theme are null when not set for a city.
+	 * upcomingFairCount (published fairs on now or ahead) is only filled in the city list; null elsewhere.
 	 */
 	public record CityDto(String slug, String name, String state, String nickname, HeroImageDto heroImage,
-			ThemeDto theme) {
+			ThemeDto theme, Long upcomingFairCount) {
 	}
 
 	/** Short city reference used on fair cards. */
@@ -60,6 +63,10 @@ public final class ListingDtos {
 			AreaDto area,
 			LocationType locationType,
 			int entryFeePaise,
+			/** Null when not set. */
+			VenueType venueType,
+			/** Null when not set. */
+			FairSetting setting,
 			FairPhase phase,
 			String statusNote,
 			LocalDateTime nextStartsAt,
@@ -84,6 +91,10 @@ public final class ListingDtos {
 			/** Null for AREA_ONLY fairs: only the area is published. */
 			VenueDto venue,
 			int entryFeePaise,
+			/** Kind of place, e.g. MALL; null when not set. Shown for area-only fairs too (it reveals no address). */
+			VenueType venueType,
+			/** INDOOR / OUTDOOR / BOTH; null when not set. */
+			FairSetting setting,
 			/** Manual status set by the organiser/admin. */
 			FairStatus status,
 			/** What to show now: manual POSTPONED/CANCELLED/CLOSED, else UPCOMING/HAPPENING_NOW/ENDED from the dates. */

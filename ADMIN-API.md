@@ -154,6 +154,20 @@ curl -s -X DELETE http://localhost:8080/api/admin/fairs/1001/owner-note -H "X-Ad
 Rules: `note` 1–30 words (and at most 250 characters), `author` required (at most 80 characters).
 Over 30 words returns 400 with `"detail":"Note is 31 words; the limit is 30 words"`.
 
+### Kind of place and indoor / outdoor
+Shown as tags on fair cards and the fair page; visitors can filter the city page by Indoor / Outdoor.
+Safe for `AREA_ONLY` fairs too: it reveals no address.
+```bash
+# Set both (either can be left out or null to clear it)
+curl -s -X PUT http://localhost:8080/api/admin/fairs/1001/place \
+  -H "Content-Type: application/json" -H "X-Admin-Key: dev-admin-key" \
+  -d '{"venueType":"MALL","setting":"INDOOR"}'
+```
+`venueType`: `MALL`, `TECH_PARK`, `APARTMENT`, `BANQUET_HALL`, `OPEN_GROUND`, `COMMUNITY_HALL`, `HOTEL`,
+`EXHIBITION_CENTRE`, `PARK`, `SCHOOL_COLLEGE`, `OTHER`.
+`setting`: `INDOOR`, `OUTDOOR` or `BOTH` (a `BOTH` fair shows up under both filters).
+Both can also be given when creating a fair (`"venueType"` and `"setting"` in the POST body).
+
 ## Windows PowerShell
 PowerShell's `curl` is a different command, so use `curl.exe` and escape quotes, or use `Invoke-RestMethod`:
 ```powershell
