@@ -1,30 +1,34 @@
 package com.fairapp.dev;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * DEV ONLY: seeds sample fairs per city ONCE, with fixed ids, so links never change:
+ * DEV / QA ONLY: seeds sample fairs per city ONCE, with fixed ids, so links never change:
  * Bengaluru = 1001-1005, Delhi = 1006-1010, Jaipur = 1011-1015.
  * A city whose sample fairs already exist is left untouched, so manual edits are kept; a newly added city
- * is seeded without affecting the others. Active only with the "dev" profile:
+ * is seeded without affecting the others. Active only when app.sample-data.enabled=true, which the "dev" and
+ * "qa" profiles set and "prod" never does:
  *   ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+ * As a second safety net it refuses to run against a database user listed in
+ * app.sample-data.forbidden-db-users (the production database).
  * To wipe and recreate ALL sample fairs with fresh dates (relative to today), start once with:
  *   ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev -Dspring-boot.run.arguments=--app.dev.reset-sample-data=true
  * All sample rows belong to the organiser demo@fairapp.local; real data is never touched.
  * Phone numbers are placeholders (+91 90000 000xx), not real contacts.
  */
 @Component
-@Profile("dev")
+@ConditionalOnBooleanProperty("app.sample-data.enabled")
 public class DevSampleData implements ApplicationRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(DevSampleData.class);
@@ -37,15 +41,26 @@ public class DevSampleData implements ApplicationRunner {
 
 	private final JdbcTemplate jdbc;
 	private final boolean reset;
+	private final String dbUser;
+	private final List<String> forbiddenDbUsers;
 
-	public DevSampleData(JdbcTemplate jdbc, @Value("${app.dev.reset-sample-data:false}") boolean reset) {
+	public DevSampleData(JdbcTemplate jdbc, @Value("${app.dev.reset-sample-data:false}") boolean reset,
+			@Value("${spring.datasource.username:}") String dbUser,
+			@Value("${app.sample-data.forbidden-db-users:}") List<String> forbiddenDbUsers) {
 		this.jdbc = jdbc;
 		this.reset = reset;
+		this.dbUser = dbUser;
+		this.forbiddenDbUsers = forbiddenDbUsers;
 	}
 
 	@Override
 	@Transactional
 	public void run(ApplicationArguments args) {
+		if (forbiddenDbUsers.contains(dbUser)) {
+			// Never write dummy data into production, even if a QA/dev setting is pointed at it by mistake.
+			throw new IllegalStateException("Refusing to load sample data into the production database (user "
+					+ dbUser + "). Check the environment flag and DB settings.");
+		}
 		if (reset) {
 			removeAllSampleData();
 			log.info("DEV sample data reset requested: recreating all sample fairs");
